@@ -53,6 +53,9 @@ const Profile = (() => {
     return xp;
   }
 
+  // Una serie da menos que un reto superado, y en proporción a los compases tocados.
+  function series(pct, bars) { const xp = Math.round(pct / 4 * bars / 8); gain(xp); return xp; }
+
   function toast(text) {
     clearTimeout(toastTimer);
     $('toast').textContent = text; $('toast').classList.add('on');
@@ -118,5 +121,5 @@ const Profile = (() => {
     data.list.push(p); $('pfNew').value = ''; use(p);
   };
   render();
-  return { medals: () => me().medals, heard, challenge };
+  return { medals: () => me().medals, heard, challenge, series };
 })();

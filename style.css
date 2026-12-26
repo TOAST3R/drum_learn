@@ -29,6 +29,16 @@ nav button[aria-pressed=true],.seg button[aria-pressed=true]{background:var(--in
 .show{position:relative;padding:0 0 14px;overflow:hidden}
 .show .stage-head{position:absolute;z-index:1;inset:0 0 auto;padding:22px 28px;align-items:flex-start}
 .show h2{max-width:calc(50% - 150px)}
+.count{display:grid;justify-items:end;gap:6px;font-weight:600}
+.serie{position:absolute;z-index:2;left:50%;top:215px;transform:translateX(-50%);width:min(460px,calc(100% - 24px));display:grid;gap:14px;background:var(--head);border:3px solid var(--ink);border-radius:10px;padding:18px 22px;animation:drop .35s cubic-bezier(.2,1.5,.5,1)}
+.serie strong{display:block;font:800 52px/1 var(--cond);margin-bottom:6px}
+.serie .small{font-size:15px;color:var(--muted);margin:4px 0 10px}
+#srUp{font-weight:700}
+.wait{display:flex;align-items:center;gap:12px}.wait .bar{flex:1;height:12px;margin:0;border-radius:6px}.wait .bar i{transition:none}
+.wait b{font:800 26px/1 var(--cond);min-width:28px;text-align:right}
+.serie .main{background:var(--ink);color:var(--head)}.serie .main:hover{background:#34405c}
+@keyframes drop{from{transform:translate(-50%,-40px)}}
+@media(prefers-reduced-motion:reduce){.serie{animation:none}}
 #road{display:block;width:100%;height:clamp(400px,calc(100vh - 330px),580px)}
 .show .hint{text-align:center;padding:0 16px}
 .pattern{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:16px 16px 10px}
@@ -122,14 +132,14 @@ button:disabled{cursor:default}
 .result strong{font:700 24px/1.2 var(--cond)}
 .midi{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
 #micSens{flex-basis:100%;max-width:360px}
-.options{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:28px;margin-top:30px}
+.options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:28px;margin-top:30px}
 fieldset{border:0;padding:0;margin:0;min-width:0;display:grid;gap:10px;align-content:start}
 fieldset p{font-size:15px;color:var(--muted)}
 legend{font:700 20px/1.2 var(--cond);padding:0;margin-bottom:10px}
 .check{display:flex;gap:9px;align-items:center}
 .seg,.row{display:flex;flex-wrap:wrap;gap:6px}
 .sentence{line-height:2.3}
-.sentence input,form input{border:2px solid var(--ink);border-radius:4px;background:var(--head);padding:5px 8px}
+.sentence input,.sentence select,form input{font:inherit;color:var(--ink);border:2px solid var(--ink);border-radius:4px;background:var(--head);padding:5px 8px}
 .sentence input{width:68px}
 
 .library h2{font:700 24px/1 var(--cond);margin-bottom:14px}

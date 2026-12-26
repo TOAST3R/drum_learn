@@ -5,29 +5,30 @@ const Practice = (() => {
   const custom = saved.custom || [];
   const prefs = saved.prefs || {};   // por ejercicio: { bpm, sub, acc }
   let sync = Number.isFinite(saved.sync) ? saved.sync : 0;   // ajuste de la imagen en ms: positivo, antes
+  let lent = false;   // tempo prestado de la serie anterior: no se guarda como propio de este ejercicio
   let ex, bpm, sub, acc, cells = [], run = null;
 
   const all = () => [...EXERCISES, ...custom];
   const store = () => {
-    prefs[ex.id] = { bpm, sub, acc };
+    prefs[ex.id] = { bpm: lent ? (prefs[ex.id] || {}).bpm : bpm, sub, acc };
     localStorage.setItem(KEY, JSON.stringify({ custom, prefs, last: ex.id, sync }));
   };
   const hands = () => $('swap').checked ? ex.p.replace(/[RL]/g, c => c === 'R' ? 'L' : 'R') : ex.p;
 
-  function select(e) {
+  function select(e, tempo) {
     stop();
-    ex = e;
+    ex = e; lent = !!tempo;
     const p = prefs[e.id] || {};
-    bpm = p.bpm || 70; sub = p.sub || e.sub; acc = p.acc || [...e.acc];
+    bpm = tempo || p.bpm || 70; sub = p.sub || e.sub; acc = p.acc || [...e.acc];
     render(); store();
   }
 
   function showTempo() { $('bpm').value = $('bpmRange').value = bpm; }
 
   function setBpm(v) {
-    if (run && run.ch) return showTempo();   // en un reto la velocidad es fija
+    if (run && run.ch && !run.ch.series) return showTempo();   // en un reto la velocidad es fija
     if (!Number.isFinite(v)) return showTempo();
-    bpm = clamp(Math.round(v), 30, 260);
+    bpm = clamp(Math.round(v), 30, 260); lent = false;
     showTempo(); store();
   }
 
@@ -63,7 +64,7 @@ const Practice = (() => {
     $('subs').replaceChildren(...[1, 2, 3, 4, 6, 8].map(s => {
       const b = document.createElement('button');
       b.textContent = s; b.setAttribute('aria-pressed', s === sub);
-      b.onclick = () => { if (run && run.ch) stop(); sub = s; store(); render(); if (run) { stop(); start(); } $('subs').querySelector('[aria-pressed=true]').focus(); };
+      b.onclick = () => { const again = run && (!run.ch || run.ch.series); stop(); sub = s; store(); render(); if (again) toggle(); $('subs').querySelector('[aria-pressed=true]').focus(); };
       return b;
     }));
     drawPattern();
@@ -77,11 +78,13 @@ const Practice = (() => {
     })));
   }
 
-  // ch: reto en marcha { bpm, sub, steps, note, update, finish, cancel }, o nada en práctica libre.
+  // ch: reto o serie en marcha { bpm, sub, steps, note, update, finish, cancel }, o nada en práctica libre.
+  // Una serie (ch.series) respeta los sonidos y deja cambiar el tempo; un reto los fija.
   function start(ch) {
     Challenge.stopCalibration();
     const ctx = Sound.init(), back = { bpm, sub };
-    if (ch) { bpm = ch.bpm; sub = ch.sub; render(); }
+    const strict = ch && !ch.series;
+    if (strict) { bpm = ch.bpm; sub = ch.sub; render(); }
     const r = run = { ch, shown: [], streak: 0, lit: null, back, end: Infinity, bus: Sound.bus(), next: ctx.currentTime + 0.12, step: 0, count: 4, queue: [], timer: 0, raf: 0 };
     const tick = () => {
       // Si el equipo se duerme, retomar sin soltar de golpe todo lo atrasado.
@@ -92,7 +95,7 @@ const Practice = (() => {
       if (ch) {
         ch.update(ctx.currentTime);
         if (r.step >= ch.steps) {
-          if (ctx.currentTime > r.end) { r.ch = null; stop(); restore(r); ch.finish(); }
+          if (ctx.currentTime > r.end) { r.ch = null; stop(); if (strict) restore(r); ch.finish(); }
           return;
         }
       }
@@ -104,15 +107,15 @@ const Practice = (() => {
           continue;
         }
         const barLen = sub * 4, inBar = r.step % barLen;
-        if (r.step && !inBar && !ch && $('ladder').checked) {
+        if (r.step && !inBar && !strict && $('ladder').checked) {
           const every = Math.max(1, +$('ladBars').value || 4), top = clamp(+$('ladMax').value || 140, 30, 260);
           if ((r.step / barLen) % every === 0 && bpm < top) setBpm(Math.min(top, bpm + Math.max(1, +$('ladStep').value || 5)));
         }
         const p = hands(), i = r.step % p.length, onBeat = inBar % sub === 0;
-        if (onBeat && (ch || $('sndClick').checked)) Sound.click(r.bus, r.next, inBar === 0);
-        if (p[i] !== '-' && !ch && $('sndHits').checked) Sound.hit(r.bus, r.next, p[i], acc.includes(i));
+        if (onBeat && (strict || $('sndClick').checked)) Sound.click(r.bus, r.next, inBar === 0);
+        if (p[i] !== '-' && !strict && !(ch && ch.mute) && $('sndHits').checked) Sound.hit(r.bus, r.next, p[i], acc.includes(i));
         r.shown.push(visual(r.step, r.next));
-        r.queue.push({ t: r.next, beat: Math.floor(inBar / sub), onBeat, cell: r.step % cells.length });
+        r.queue.push({ t: r.next, beat: Math.floor(inBar / sub), onBeat, bar: Math.floor(r.step / barLen) + 1, cell: r.step % cells.length });
         if (ch && p[i] !== '-') ch.note({ t: r.next, hand: p[i], accent: acc.includes(i), beat: Math.floor(inBar / sub), step: r.step });
         r.step++; r.next += 60 / bpm / sub;
         if (ch && r.step >= ch.steps) r.end = r.next + 0.4;
@@ -124,6 +127,7 @@ const Practice = (() => {
       while (r.queue.length && r.queue[0].t <= now) hit = r.queue.shift();
       if (hit) {
         const p = hands(), i = hit.cell % p.length;
+        if (ch && hit.bar) $('barNow').textContent = `Compás ${hit.bar} de ${ch.steps / sub / 4}`;
         r.lit = hit.cell < 0 ? { n: hit.beat + 1, t: hit.t } : null;
         Drummer.hit(p[i], hit.cell < 0 || hit.onBeat);   // en la entrada solo mueve la cabeza
         cells.forEach((c, i) => c.classList.toggle('now', i === hit.cell));
@@ -134,17 +138,21 @@ const Practice = (() => {
     r.timer = setInterval(tick, 25); tick(); paint();
     $('exPlay').textContent = 'Parar';
     Drummer.mood('play');
+    // Los botones de reto y los ajustes quedan más abajo: al empezar se sube hasta la pista.
+    const stage = $('road').parentElement;
+    if (stage.getBoundingClientRect().top < 0) stage.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }
 
   function stop() {
-    Challenge.stopCalibration();
+    Challenge.stopCalibration(); Series.clear();
     if (!run) return;
     const r = run;
     clearInterval(r.timer); cancelAnimationFrame(r.raf); r.bus.disconnect(); run = null;
     document.querySelectorAll('.stroke.now,.beats .on').forEach(e => e.classList.remove('now', 'on'));
     $('exPlay').textContent = 'Empezar';
     Drummer.mood('idle');
-    if (r.ch) { restore(r); r.ch.cancel(); }
+    $('barNow').textContent = '';
+    if (r.ch) { if (!r.ch.series) restore(r); r.ch.cancel(); }
   }
   function restore(r) { ({ bpm, sub } = r.back); render(); }
   function mark(step, grade) {
@@ -177,9 +185,10 @@ const Practice = (() => {
       if (t > now + lead || (r.ch && i >= r.ch.steps)) break;
       notes.push(visual(i, t));
     }
-    return { now, lead, notes, challenge: !!r.ch, streak: r.streak, count: r.lit };
+    return { now, lead, notes, challenge: !!r.ch && (!r.ch.series || r.ch.scored), streak: r.streak, count: r.lit };
   }
-  const toggle = () => run ? stop() : start(null);
+  const toggle = () => run || Series.resting() ? stop() : Series.on() ? Series.begin() : start(null);
+  const following = () => all()[all().indexOf(ex) + 1] || null;
   const nudge = d => setBpm(bpm + d);
 
   $('exPlay').onclick = toggle;
@@ -204,5 +213,5 @@ const Practice = (() => {
   };
 
   select(all().find(e => e.id === saved.last) || EXERCISES[0]);
-  return { toggle, stop, nudge, start, mark, scene, refresh: render, playing: () => !!run };
+  return { toggle, stop, nudge, start, mark, scene, select, following, current: () => ({ ex, bpm, sub }), refresh: render, playing: () => !!run };
 })();

@@ -24,10 +24,15 @@
   <section class="stage show" aria-labelledby="exName">
     <div class="stage-head">
       <h2 id="exName"></h2>
-      <div id="beats" class="beats" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <div class="count"><div id="beats" class="beats" aria-hidden="true"><i></i><i></i><i></i><i></i></div><span id="barNow"></span></div>
     </div>
     <canvas id="road" aria-hidden="true"></canvas>
     <div id="drummer" aria-hidden="true"></div>
+    <div id="result" class="serie" hidden>
+      <div role="status"><strong id="srTitle"></strong><p id="srText"></p><p id="srCounts" class="small"></p><p id="srUp"></p></div>
+      <div id="srWait" class="wait" aria-hidden="true"><span class="bar"><i id="srBar"></i></span><b id="srLeft"></b></div>
+      <div class="row"><button id="srAgain">Repetir</button><button id="srNext" class="main"></button><button id="srStop">Terminar</button></div>
+    </div>
     <div id="pattern" class="pattern" role="group" aria-label="Secuencia de golpes"></div>
     <p class="hint">R derecha, L izquierda, K bombo. Pulsa una letra para acentuarla.</p>
   </section>
@@ -60,6 +65,12 @@
       </div>
     </section>
     <div class="options">
+      <fieldset>
+        <legend>Series</legend>
+        <label class="check"><input type="checkbox" id="serOn"> Practicar por series</label>
+        <p class="sentence">Toca <select id="serBars" aria-label="Compases por serie"><option>4</option><option selected>8</option><option>16</option></select> compases, descansa
+        <select id="serPause" aria-label="Segundos de descanso"><option>5</option><option selected>10</option><option>20</option></select> segundos y sigue con el próximo ejercicio a la misma velocidad.</p>
+      </fieldset>
       <fieldset>
         <legend>Golpes por pulso</legend>
         <div id="subs" class="seg"></div>
@@ -177,6 +188,7 @@
 <script src="js/profile.js"></script>
 <script src="js/mic.js"></script>
 <script src="js/challenge.js"></script>
+<script src="js/series.js"></script>
 <script src="js/practice.js"></script>
 <script src="js/songs.js"></script>
 <script src="js/main.js"></script>
