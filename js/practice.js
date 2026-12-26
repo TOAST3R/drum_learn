@@ -185,7 +185,7 @@ const Practice = (() => {
       if (t > now + lead || (r.ch && i >= r.ch.steps)) break;
       notes.push(visual(i, t));
     }
-    return { now, lead, notes, challenge: !!r.ch && (!r.ch.series || r.ch.scored), streak: r.streak, count: r.lit };
+    return { now, lead, notes, challenge: !!r.ch && (!r.ch.series || r.ch.scored), streak: r.streak, accuracy: Challenge.accuracy(), count: r.lit };
   }
   const toggle = () => run || Series.resting() ? stop() : Series.on() ? Series.begin() : start(null);
   const following = () => all()[all().indexOf(ex) + 1] || null;

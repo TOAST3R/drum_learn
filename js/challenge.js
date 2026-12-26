@@ -88,7 +88,7 @@ const Challenge = (() => {
       if (!best || Math.abs(t - n.t) < Math.abs(t - best.t)) best = n;
     }
     // Lo que se toque durante los golpes de entrada no cuenta.
-    if (!best) { if (game.notes.length && t > game.notes[0].t - game.near) game.extra++; return; }
+    if (!best) { if (game.notes.length && t > game.notes[0].t - game.near) { game.extra++; Highway.extra(); } return; }
     best.dev = t - best.t; best.vel = vel;
     mark(best, Math.abs(best.dev) <= game.good ? 'ok' : best.dev < 0 ? 'early' : 'late');
   }
@@ -99,19 +99,27 @@ const Challenge = (() => {
   }
   function cancel() { game = null; say('Reto cancelado'); }
 
+  // Clavado vale 1, pronto o tarde medio, y cada golpe de más resta medio.
+  function score(g) {
+    const n = { ok: 0, early: 0, late: 0, miss: 0, extra: g.extra };
+    let total = 0;
+    for (const x of g.notes) if (x.grade) { n[x.grade]++; total++; }
+    return { n, total, pct: Math.max(0, Math.floor(100 * (n.ok + (n.early + n.late) / 2 - n.extra / 2) / (total || 1))) };
+  }
+  function accuracy() { const s = game && score(game); return s && s.total >= 4 ? s.pct : null; }
   function tally(g) {
     for (const n of g.notes) if (!n.grade) n.grade = 'miss';
-    const count = k => g.notes.filter(n => n.grade === k).length;
-    const ok = count('ok'), early = count('early'), late = count('late'), miss = count('miss');
-    const pct = Math.max(0, Math.floor(100 * (ok + (early + late) / 2 - g.extra / 2) / (g.notes.length || 1)));
-    return { pct, tip: advice(g, miss), counts: `Clavados ${ok}, adelantados ${early}, atrasados ${late}, sin tocar ${miss}, de más ${g.extra}.` };
+    const { n, pct } = score(g);
+    return { pct, n, tip: advice(g, n.miss) };
   }
   function finish() {
     const g = game; game = null;
-    const { pct, tip, counts } = tally(g), won = pct >= PASS, xp = Profile.challenge(g.ex.id, g.level, pct, won);
+    const res = tally(g), won = res.pct >= PASS, medalName = NAMES[g.level].toLowerCase(), xp = Profile.challenge(g.ex.id, g.level, res.pct, won);
     Drummer.mood(won ? 'win' : 'lose');
-    say(won ? `${pct} %: medalla de ${NAMES[g.level].toLowerCase()}` : `${pct} %: necesitas un ${PASS} %`, `+${xp} XP. ${counts} ${tip}`);
+    const title = won ? `${res.pct} %: medalla de ${medalName}` : `${res.pct} %: necesitas un ${PASS} %`;
+    say(title, res.tip);
     if (won) Practice.refresh(); else render();
+    Series.panel({ res, xp, text: won ? `¡Medalla de ${medalName}! ${res.tip}` : `Para la medalla de ${medalName} necesitas un ${PASS} %. ${res.tip}`, again: () => begin(g.level) });
   }
   // Puntúa una serie normal, sin medalla. Devuelve null si la app no puede oírte todavía.
   function listen(e, bpm, sub) {
@@ -215,5 +223,5 @@ const Challenge = (() => {
   document.addEventListener('visibilitychange', () => { if (document.hidden && (game || Series.resting())) Practice.stop(); });
   if (navigator.permissions) navigator.permissions.query({ name: 'midi' }).then(p => { if (p.state === 'granted') connectMidi(); }).catch(() => {});
 
-  return { select, listen, stopCalibration, medal: id => NAMES[medal(id) - 1] || '' };
+  return { select, listen, accuracy, stopCalibration, medal: id => NAMES[medal(id) - 1] || '' };
 })();

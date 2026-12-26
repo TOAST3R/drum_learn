@@ -1,7 +1,10 @@
 // La pista: las notas vienen del batería hacia tus tambores. Cada una es una pelota que toca el parche justo en el golpe y rebota.
 const Highway = (() => {
-  const INK = '#1c2333', LANE = '#2b3553', RED = '#e0402f', BRASS = '#f2b92c', RAY = '#f8cb50', WHITE = '#fff';
-  const COLOR = { R: RED, L: WHITE, K: BRASS }, WORD = { ok: '¡Clavado!', early: 'Pronto', late: 'Tarde', miss: 'Fallo' };
+  const INK = '#1c2333', LANE = '#2b3553', BLUE = '#2f7bf0', BRASS = '#f2b92c', RAY = '#f8cb50', WHITE = '#fff';
+  const COLOR = { R: BLUE, L: WHITE, K: BRASS };
+  // Verde y rojo solo significan acierto y fallo; las manos van en azul y blanco.
+  const WORD = { ok: '✓ Clavado', early: 'Pronto', late: 'Tarde', miss: '✕ Fallo', extra: '✕ De más' };
+  const TINT = { ok: '#3ddc7f', early: '#ffb13d', late: '#ffb13d', miss: '#ff5a4a', extra: '#ff5a4a' };
   const DEPTH = 2.4;   // cuánto se encoge la pista hacia el fondo
   const cv = $('road'), g = cv.getContext('2d'), calm = matchMedia('(prefers-reduced-motion: reduce)');
   const cond = getComputedStyle(document.documentElement).getPropertyValue('--cond');
@@ -44,7 +47,7 @@ const Highway = (() => {
     }
     g.beginPath(); g.arc(0, 0, r, 0, 7); g.fillStyle = COLOR[hand]; g.fill();
     g.lineWidth = Math.max(1.5, r * 0.09); g.strokeStyle = INK; g.stroke();
-    g.beginPath(); g.arc(0, 0, r * 0.76, 3.5, 4.4); g.strokeStyle = hand === 'L' ? '#c9d0db' : '#ffb3a8'; g.lineWidth = r * 0.13; g.lineCap = 'round'; g.stroke();
+    g.beginPath(); g.arc(0, 0, r * 0.76, 3.5, 4.4); g.strokeStyle = hand === 'L' ? '#c9d0db' : '#b9d3ff'; g.lineWidth = r * 0.13; g.lineCap = 'round'; g.stroke();
     if (r > 7) text(hand, 0, 0, r * 1.15, hand === 'L' ? INK : WHITE);
     g.restore();
   }
@@ -63,13 +66,20 @@ const Highway = (() => {
     quad(-1.05, 1.05, 1, near, INK);
     const glow = Math.max(0, 1 - (t - dip.K) / 0.25);
     for (const x of [-0.5, 0.5]) quad(x - 0.4, x + 0.4, 1, near, LANE);
-    if (glow) { g.globalAlpha = glow * 0.55; quad(-1.05, 1.05, 1, near, BRASS); g.globalAlpha = 1; }
+    const verdict = tint('K', t);
+    if (verdict) { g.globalAlpha = verdict.a * 0.6; quad(-1.05, 1.05, 1, near, verdict.c); g.globalAlpha = 1; }
+    else if (glow) { g.globalAlpha = glow * 0.55; quad(-1.05, 1.05, 1, near, BRASS); g.globalAlpha = 1; }
     for (const n of notes) {
       const d = (n.t - now) / lead;
       if (!n.beat || d > 1 || d < near) continue;
       const fat = n.beat === 2 ? 0.012 : 0.005;
       quad(-1.05, 1.05, d + fat, d - fat, n.beat === 2 ? '#aeb8cc' : '#5d6a8a');
     }
+  }
+  // Color del último resultado de esa mano, que se apaga en un momento
+  function tint(hand, t) {
+    const o = words[hand], a = o ? (t - o.t) / 0.4 : 1;
+    return a < 1 ? { c: TINT[o.grade], a: 1 - a * a } : null;
   }
   function drum(hand, t) {
     const age = t - dip[hand], push = age < 0.3 ? Math.sin((1 - age / 0.3) * Math.PI / 2) : 0;
@@ -79,9 +89,11 @@ const Highway = (() => {
     g.fillStyle = COLOR[hand]; g.fill(); g.stroke();
     g.beginPath(); g.ellipse(c.x, y, rx, ry, 0, 0, 7); g.fillStyle = INK; g.fill();
     g.beginPath(); g.ellipse(c.x, y, rx * 0.93, ry * 0.88, 0, 0, 7); g.fillStyle = '#f4f6fa'; g.fill();
+    const verdict = tint(hand, t);
+    if (verdict) { g.globalAlpha = verdict.a; g.fillStyle = verdict.c; g.fill(); g.globalAlpha = 1; }
     if (age < 0.45) {   // ondas en el parche
       const v = ease(age / 0.45);
-      g.globalAlpha = 1 - v; g.strokeStyle = hand === 'L' ? INK : RED; g.lineWidth = 7 * (1 - v) + 1;
+      g.globalAlpha = 1 - v; g.strokeStyle = verdict || hand === 'L' ? INK : BLUE; g.lineWidth = 7 * (1 - v) + 1;
       g.beginPath(); g.ellipse(c.x, y, rx * 0.9 * v, ry * 0.85 * v, 0, 0, 7); g.stroke(); g.globalAlpha = 1;
     } else {
       g.strokeStyle = '#c9d0db'; g.lineWidth = 2; g.beginPath(); g.ellipse(c.x, y, rx * 0.45, ry * 0.42, 0, 0, 7); g.stroke();
@@ -159,14 +171,15 @@ const Highway = (() => {
     for (const hand in words) {
       const o = words[hand], a = t - o.t;
       if (a > 0.7) continue;
-      const pop = calm.matches ? 1 : 1 + 0.35 * Math.max(0, 1 - a / 0.12), x = hand === 'K' ? cx : small ? cx + lane(hand) * half : cx + (hand === 'R' ? 1 : -1) * (half + (w / 2 - half) / 2);
+      const pop = calm.matches ? 1 : 1 + 0.2 * Math.max(0, 1 - a / 0.12), x = hand === 'K' || hand === 'X' ? cx : small ? cx + lane(hand) * half : cx + (hand === 'R' ? 1 : -1) * (half + (w / 2 - half) / 2);
       g.globalAlpha = Math.min(1, (0.7 - a) * 5);
-      text(WORD[o.grade], x, hand === 'K' || small ? strike - half * 0.5 : strike - 40, (small ? 24 : 32) * pop, o.grade === 'miss' ? '#ffd9d4' : WHITE, INK);
+      text(WORD[o.grade], x, hand === 'X' ? strike - half * 0.62 : hand === 'K' || small ? strike - half * 0.5 : strike - 40, (small ? 22 : 27) * pop, TINT[o.grade], INK);
     }
     g.globalAlpha = 1;
-    if (s.streak >= 5) {
-      const x = small ? 44 : (w / 2 - half) * 0.42, y = small ? top + 30 : strike - 170;
-      text(s.streak, x, y, small ? 40 : 76, INK); text('seguidos', x, y + (small ? 28 : 48), small ? 15 : 21, INK);
+    if (s.accuracy !== null && s.accuracy !== undefined) {   // porcentaje en vivo
+      const x = small ? 48 : (w / 2 - half) * 0.45, y = small ? top + 26 : strike - 190, v = s.accuracy;
+      text(`${v}%`, x, y, small ? 36 : 68, v >= 90 ? '#0b7a3b' : v >= 70 ? INK : '#c02216', WHITE);
+      if (s.streak >= 5) text(`${s.streak} seguidos`, x, y + (small ? 28 : 52), small ? 15 : 21, INK);
     }
     g.restore();
   }
@@ -181,5 +194,6 @@ const Highway = (() => {
     draw(s, ms / 1000); last = ms / 1000;
   }
   function grade(n, value) { words[n.hand] = { grade: value, t: last }; }
-  return { begin: () => requestAnimationFrame(loop), grade };
+  const extra = () => { words.X = { grade: 'extra', t: last }; };
+  return { begin: () => requestAnimationFrame(loop), grade, extra };
 })();

@@ -32,7 +32,10 @@ nav button[aria-pressed=true],.seg button[aria-pressed=true]{background:var(--in
 .count{display:grid;justify-items:end;gap:6px;font-weight:600}
 .serie{position:absolute;z-index:2;left:50%;top:215px;transform:translateX(-50%);width:min(460px,calc(100% - 24px));display:grid;gap:14px;background:var(--head);border:3px solid var(--ink);border-radius:10px;padding:18px 22px;animation:drop .35s cubic-bezier(.2,1.5,.5,1)}
 .serie strong{display:block;font:800 52px/1 var(--cond);margin-bottom:6px}
-.serie .small{font-size:15px;color:var(--muted);margin:4px 0 10px}
+.serie strong.good{color:#0b7a3b}.serie strong.bad{color:#c02216}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.chips:empty{display:none}
+.chips span{background:var(--shell);border-radius:4px;padding:2px 9px;font-size:15px;font-weight:600}
+.chips .ok{background:#0b7a3b;color:#fff}.chips .near{background:#ffb13d}.chips .bad{background:#c02216;color:#fff}.chips .xp{background:var(--ink);color:#fff}
 #srUp{font-weight:700}
 .wait{display:flex;align-items:center;gap:12px}.wait .bar{flex:1;height:12px;margin:0;border-radius:6px}.wait .bar i{transition:none}
 .wait b{font:800 26px/1 var(--cond);min-width:28px;text-align:right}
@@ -44,7 +47,7 @@ nav button[aria-pressed=true],.seg button[aria-pressed=true]{background:var(--in
 .pattern{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:16px 16px 10px}
 .stroke{width:36px;height:36px;padding:0;border:2px solid var(--ink);border-radius:50%;font:800 18px/1 var(--cond)}
 .stroke.beat:not(:first-child){margin-left:14px}
-.stroke[data-h=R],.stroke[data-h=R]:hover{background:#e0402f;color:#fff}
+.stroke[data-h=R],.stroke[data-h=R]:hover{background:#2f7bf0;color:#fff}
 .stroke[data-h=K]{background:var(--ink);color:var(--brass);border-radius:8px}
 .stroke[data-h="-"]{background:none;border-color:transparent}
 .stroke.accent{box-shadow:0 0 0 3px var(--brass),0 0 0 6px var(--ink);margin:0 4px}

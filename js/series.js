@@ -21,40 +21,47 @@ const Series = (() => {
   }
   function finish(ex, bars, res) {
     const { bpm } = Practice.current(), next = Practice.following();
-    if (res) {
-      const xp = Profile.series(res.pct, bars);
-      $('srTitle').textContent = `${res.pct} %`;
-      $('srText').textContent = `${res.pct >= 90 ? '¡Muy limpio!' : res.pct >= 70 ? 'Bien, casi lo tienes.' : 'Te vendría bien repetirlo.'} ${res.tip}`;
-      $('srCounts').textContent = `${res.counts} +${xp} XP.`;
-      Drummer.mood(res.pct >= 90 ? 'win' : res.pct >= 60 ? 'good' : 'lose');
-    } else {
-      $('srTitle').textContent = 'Serie hecha';
-      $('srText').textContent = `${ex.name}: ${bars} compases a ${bpm} ppm.`;
-      $('srCounts').textContent = 'Para ver tu precisión, conecta la batería o el micrófono y ajusta el retardo en Reto.';
-      Drummer.mood('good');
-    }
-    $('srNext').textContent = next ? 'Siguiente ya' : 'Volver al primero';
-    $('srWait').hidden = !next;
+    const go = () => { Practice.select(next || EXERCISES[0], bpm); begin(); };
+    Drummer.mood(!res || (res.pct >= 60 && res.pct < 90) ? 'good' : res.pct >= 90 ? 'win' : 'lose');
+    panel({
+      res, again: begin, go, next: next ? 'Siguiente ya' : 'Volver al primero', xp: res && Profile.series(res.pct, bars),
+      text: res ? `${res.pct >= 90 ? '¡Muy limpio!' : res.pct >= 70 ? 'Bien, casi lo tienes.' : 'Te vendría bien repetirlo.'} ${res.tip}`
+        : `${ex.name}: ${bars} compases a ${bpm} ppm. Para ver tu acierto, conecta la batería o el micrófono y ajusta el retardo en Reto.`,
+      up: next ? `Después: ${next.name}, a ${bpm} ppm` : 'Era el último ejercicio de la lista.',
+      wait: next ? +$('serPause').value : 0,
+    });
+  }
+  // Resultado sobre la pista, para series y retos. wait: segundos hasta seguir solo (0, espera a que elijas).
+  function panel({ res, xp, text, up = '', again, go, next, wait = 0 }) {
+    clear();
+    $('srTitle').textContent = res ? `${res.pct} %` : 'Serie hecha';
+    $('srTitle').className = !res ? '' : res.pct >= 90 ? 'good' : res.pct >= 70 ? '' : 'bad';
+    $('srText').textContent = text; $('srUp').textContent = up;
+    const chips = res ? [['ok', `✓ ${res.n.ok} clavados`], ['near', `${res.n.early} pronto`], ['near', `${res.n.late} tarde`], ['bad', `✕ ${res.n.miss} sin tocar`], ['bad', `✕ ${res.n.extra} de más`]] : [];
+    $('srCounts').replaceChildren(...chips.map(([kind, label]) => {
+      const s = document.createElement('span'); s.textContent = label;
+      s.className = parseInt(label.replace(/\D+/, ''), 10) ? kind : ''; return s;
+    }), ...(xp ? [Object.assign(document.createElement('span'), { textContent: `+${xp} XP`, className: 'xp' })] : []));
+    $('srNext').hidden = !go; $('srNext').textContent = next || '';
+    $('srWait').hidden = !wait;
     $('result').hidden = false; $('exPlay').textContent = 'Parar';
-    const total = +$('serPause').value * 1000, r = rest = { next, bpm, end: performance.now() + total, timer: 0 };
-    if (!next) { $('srUp').textContent = 'Era el último ejercicio de la lista.'; return; }
+    const total = wait * 1000, r = rest = { again, go, end: performance.now() + total, timer: 0 };
+    if (!wait) return;
     const tick = () => {
       const left = r.end - performance.now();
-      $('srUp').textContent = `Después: ${next.name}, a ${bpm} ppm`;
       $('srLeft').textContent = Math.max(1, Math.ceil(left / 1000));
       $('srBar').style.width = Math.max(0, left / total * 100) + '%';
       if (left <= 0) go();
     };
     r.timer = setInterval(tick, 100); tick();
   }
-  function go() { const r = rest; Practice.select(r.next || EXERCISES[0], r.bpm); begin(); }
   function clear() {
     if (!rest) return;
     clearInterval(rest.timer); rest = null;
     $('result').hidden = true; $('exPlay').textContent = 'Empezar';
   }
-  $('srAgain').onclick = begin;
-  $('srNext').onclick = go;
+  $('srAgain').onclick = () => rest.again();
+  $('srNext').onclick = () => rest.go();
   $('srStop').onclick = () => Practice.stop();
-  return { begin, clear, on: () => $('serOn').checked, resting: () => !!rest };
+  return { begin, panel, clear, on: () => $('serOn').checked, resting: () => !!rest };
 })();

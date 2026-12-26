@@ -31,7 +31,7 @@ const Drummer = (() => {
     </g>
     <g class="kick"><circle cx="130" cy="152" r="39" fill="#1c2333"/><circle cx="130" cy="152" r="31" fill="#fff"/>
       <text x="130" y="160" text-anchor="middle" stroke="none" fill="#1c2333">BUM</text></g>
-    ${side('R', '#e0402f')}<g transform="translate(260 0) scale(-1 1)">${side('L', '#fff')}</g>
+    ${side('R', '#2f7bf0')}<g transform="translate(260 0) scale(-1 1)">${side('L', '#fff')}</g>
     <g class="f f-zzz" stroke="none" fill="#1c2333"><text x="176" y="52">z</text><text x="190" y="36">z</text><text x="206" y="20">Z</text></g>
   </svg>`;
   const box = $('drummer'), q = s => box.querySelector(s), calm = matchMedia('(prefers-reduced-motion: reduce)');
