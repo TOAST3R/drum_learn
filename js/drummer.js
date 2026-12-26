@@ -35,7 +35,7 @@ const Drummer = (() => {
     <g class="f f-zzz" stroke="none" fill="#1c2333"><text x="176" y="52">z</text><text x="190" y="36">z</text><text x="206" y="20">Z</text></g>
   </svg>`;
   const box = $('drummer'), q = s => box.querySelector(s), calm = matchMedia('(prefers-reduced-motion: reduce)');
-  let timer = 0;
+  let timer = 0, nod = 7;
 
   function mood(m) {
     clearTimeout(timer);
@@ -48,15 +48,15 @@ const Drummer = (() => {
   function hit(hand, accent, beat) {
     if (calm.matches) return;
     if (hand === 'R' || hand === 'L') {
-      move(`[data-arm=${hand}]`, ['rotate(0deg)', accent ? 'rotate(-42deg)' : 'rotate(-24deg)', 'rotate(-24deg)'], accent ? 240 : 170);
+      move(`[data-arm=${hand}]`, ['rotate(4deg)', accent ? 'rotate(-68deg)' : 'rotate(-46deg)', 'rotate(-24deg)'], accent ? 300 : 220);
       move(`[data-arm=${hand}] .stick`, ['rotate(0deg)', 'rotate(-28deg)'], 150);
-      move(`[data-tom=${hand}]`, ['translateY(4px)', 'none'], 110);
+      move(`[data-tom=${hand}]`, ['translateY(7px) scaleY(.9)', 'none'], 140);
     }
-    if (hand === 'K') move('.kick', ['scale(1.13)', 'none'], 180);
+    if (hand === 'K') move('.kick', ['scale(1.2)', 'none'], 180);
     if (beat) {
-      move('.head', ['translateY(6px) rotate(3deg)', 'none'], 260);
-      move('.hair', ['none', 'translateY(-6px) scaleY(1.12)', 'none'], 300);
-      move('.tash', ['none', 'translateY(-3px) rotate(-5deg)', 'none'], 260);
+      move('.head', [`translateY(10px) rotate(${nod = -nod}deg)`, 'none'], 320);
+      move('.hair', ['none', 'translateY(-10px) scaleY(1.2)', 'none'], 300);
+      move('.tash', ['none', 'translateY(-4px) rotate(-9deg)', 'none'], 260);
     }
   }
   mood('idle');
