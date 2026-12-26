@@ -172,6 +172,7 @@ const Highway = (() => {
     requestAnimationFrame(loop);
     if ($('exercises').hidden) return;
     const s = Practice.scene();
+    if (s.idle) Drummer.rest(); else Drummer.follow(s.notes, s.now);
     odd = !odd;
     if (s.idle && odd && !balls.length) return;   // en reposo basta la mitad de fotogramas
     draw(s, ms / 1000); last = ms / 1000;

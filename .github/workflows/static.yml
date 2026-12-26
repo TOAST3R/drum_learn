@@ -31,6 +31,11 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      # Cada versión pide sus propios archivos, para que el navegador no mezcle los nuevos con los guardados
+      - name: Version assets
+        run: |
+          sed -i -E "s#(src|href)=\"(js/[a-z]+\.js|style\.css)\"#\1=\"\2?v=${GITHUB_SHA::8}\"#" index.html
+          grep -c "?v=" index.html
       - name: Setup Pages
         uses: actions/configure-pages@v5
       - name: Upload artifact

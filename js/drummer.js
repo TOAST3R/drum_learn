@@ -44,12 +44,37 @@ const Drummer = (() => {
     if (m === 'win' || m === 'lose') timer = setTimeout(mood, 6000, 'idle');
   }
   const move = (s, frames, ms) => q(s).animate(frames.map(transform => ({ transform })), { duration: ms, easing: 'ease-out' });
-  // El golpe se pinta cuando ya suena: empieza abajo y luego sube.
-  function hit(hand, accent, beat) {
+  // Los brazos siguen la misma línea de tiempo que la pista: suben antes de la nota y la baqueta toca el tambor justo en ella.
+  const REST = -24;
+  const arms = ['R', 'L'].map(hand => ({ hand, arm: q(`[data-arm=${hand}]`), stick: q(`[data-arm=${hand}] .stick`) }));
+  function swing(hand, notes, now) {
+    let prev = null, next = null;
+    for (const n of notes) {
+      if (n.hand !== hand) continue;
+      if (n.t <= now) prev = n; else { next = n; break; }
+    }
+    // Tras el golpe la baqueta rebota hasta la posición de reposo.
+    const back = prev ? Math.min(1, (now - prev.t) / 0.12) : 1, base = REST * (1 - (1 - back) ** 2);
+    if (!next) return base;
+    const windup = Math.min(0.3, prev ? (next.t - prev.t) * 0.75 : 0.3), p = 1 - (next.t - now) / windup;
+    if (p <= 0) return base;
+    const up = next.accent ? -72 : -50;
+    return p < 0.6 ? base + (up - base) * Math.sin(p / 0.6 * Math.PI / 2) : up * (1 - ((p - 0.6) / 0.4) ** 2);
+  }
+  function follow(notes, now) {
+    if (calm.matches) return;
+    for (const a of arms) {
+      const deg = swing(a.hand, notes, now);
+      a.arm.style.transform = `rotate(${deg}deg)`;
+      a.stick.style.transform = `rotate(${-28 * Math.min(1, deg / REST)}deg)`;
+    }
+  }
+  function rest() { for (const a of arms) a.arm.style.transform = a.stick.style.transform = ''; }
+
+  // Lo que ocurre al sonar: se hunde el tambor, bota el bombo y cabecea.
+  function hit(hand, beat) {
     if (calm.matches) return;
     if (hand === 'R' || hand === 'L') {
-      move(`[data-arm=${hand}]`, ['rotate(4deg)', accent ? 'rotate(-68deg)' : 'rotate(-46deg)', 'rotate(-24deg)'], accent ? 300 : 220);
-      move(`[data-arm=${hand}] .stick`, ['rotate(0deg)', 'rotate(-28deg)'], 150);
       move(`[data-tom=${hand}]`, ['translateY(7px) scaleY(.9)', 'none'], 140);
     }
     if (hand === 'K') move('.kick', ['scale(1.2)', 'none'], 180);
@@ -60,5 +85,5 @@ const Drummer = (() => {
     }
   }
   mood('idle');
-  return { mood, hit };
+  return { mood, hit, follow, rest };
 })();

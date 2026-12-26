@@ -124,7 +124,7 @@ const Practice = (() => {
       if (hit) {
         const p = hands(), i = hit.cell % p.length;
         r.lit = hit.cell < 0 ? { n: hit.beat + 1, t: hit.t } : null;
-        Drummer.hit(p[i], acc.includes(i), hit.cell < 0 || hit.onBeat);   // en la entrada solo mueve la cabeza
+        Drummer.hit(p[i], hit.cell < 0 || hit.onBeat);   // en la entrada solo mueve la cabeza
         cells.forEach((c, i) => c.classList.toggle('now', i === hit.cell));
         [...$('beats').children].forEach((b, i) => b.classList.toggle('on', i === hit.beat));
       }
