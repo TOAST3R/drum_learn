@@ -31,11 +31,18 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      # Cada versión pide sus propios archivos, para que el navegador no mezcle los nuevos con los guardados
-      - name: Version assets
+      # Se publica todo dentro de index.html, para que el navegador nunca mezcle archivos de dos versiones
+      - name: Bundle into one file
         run: |
-          sed -i -E "s#(src|href)=\"(js/[a-z]+\.js|style\.css)\"#\1=\"\2?v=${GITHUB_SHA::8}\"#" index.html
-          grep -c "?v=" index.html
+          python3 - <<'PY'
+          import re
+          read = lambda p: open(p, encoding='utf-8').read()
+          s = read('index.html')
+          s, css = re.subn(r'<link rel="stylesheet" href="(style\.css)">', lambda m: '<style>' + read(m[1]) + '</style>', s)
+          s, js = re.subn(r'<script src="(js/[a-z]+\.js)"></script>', lambda m: '<script>' + read(m[1]) + '</script>', s)
+          assert css == 1 and js > 5 and 'src="js/' not in s
+          open('index.html', 'w', encoding='utf-8').write(s)
+          PY
       - name: Setup Pages
         uses: actions/configure-pages@v5
       - name: Upload artifact

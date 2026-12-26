@@ -45,7 +45,7 @@ const Drummer = (() => {
   }
   const move = (s, frames, ms) => q(s).animate(frames.map(transform => ({ transform })), { duration: ms, easing: 'ease-out' });
   // Los brazos siguen la misma línea de tiempo que la pista: suben antes de la nota y la baqueta toca el tambor justo en ella.
-  const REST = -24, TOUCH = 0.02;   // la baqueta se queda apoyada un instante, para que se vea el contacto
+  const REST = -24;
   const arms = ['R', 'L'].map(hand => ({ hand, arm: q(`[data-arm=${hand}]`), stick: q(`[data-arm=${hand}] .stick`) }));
   function swing(hand, notes, now) {
     let prev = null, next = null;
@@ -54,9 +54,9 @@ const Drummer = (() => {
       if (n.t <= now) prev = n; else { next = n; break; }
     }
     // Tras el golpe la baqueta rebota hasta la posición de reposo.
-    const back = prev ? Math.min(1, Math.max(0, now - prev.t - TOUCH) / 0.12) : 1, base = REST * (1 - (1 - back) ** 2);
+    const back = prev ? Math.min(1, Math.max(0, now - prev.t - HOLD) / 0.12) : 1, base = REST * (1 - (1 - back) ** 2);
     if (!next) return base;
-    const windup = Math.min(0.3, prev ? (next.t - prev.t - 2 * TOUCH) * 0.75 : 0.3), p = Math.min(1, 1 - (next.t - TOUCH - now) / windup);
+    const windup = Math.min(0.3, prev ? (next.t - prev.t - HOLD) * 0.8 : 0.3), p = 1 - (next.t - now) / windup;
     if (p <= 0) return base;
     const up = next.accent ? -72 : -50;
     return p < 0.6 ? base + (up - base) * Math.sin(p / 0.6 * Math.PI / 2) : up * (1 - ((p - 0.6) / 0.4) ** 2);

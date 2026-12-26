@@ -119,7 +119,7 @@ const Practice = (() => {
       }
     };
     const paint = () => {
-      const now = seen(ctx);
+      const now = seen();
       let hit;
       while (r.queue.length && r.queue[0].t <= now) hit = r.queue.shift();
       if (hit) {
@@ -156,7 +156,8 @@ const Practice = (() => {
 
   // --- Lo que se ve en la pista ---
   // Momento que hay que dibujar para que se vea a la vez que se oye: la pantalla tarda un par de fotogramas en enseñarlo.
-  const seen = ctx => ctx.currentTime - (ctx.outputLatency || 0) + 0.03 + sync / 1000;
+  // Usa la hora del fotograma, igual para todo lo que se dibuja en él: baquetas, pelotas y letras.
+  const seen = () => Sound.heardAt(document.timeline.currentTime) + 0.04 + sync / 1000;
   function visual(step, t) {
     const p = hands(), i = step % p.length;
     return { step, t, hand: p[i], accent: acc.includes(i), beat: step % sub ? 0 : step % (sub * 4) ? 1 : 2 };
@@ -167,7 +168,7 @@ const Practice = (() => {
       for (let i = 0; i * dt < lead * 0.85; i++) notes.push(visual(i, lead * 0.15 + i * dt));
       return { idle: true, now: 0, lead, notes };
     }
-    const now = seen(Sound.ctx), first = r.next + r.count * 60 / bpm;
+    const now = seen(), first = r.next + r.count * 60 / bpm;
     r.shown = r.shown.filter(n => n.t > now - 1);
     notes.push(...r.shown);
     // Lo que aún no se ha programado se calcula con el tempo actual.

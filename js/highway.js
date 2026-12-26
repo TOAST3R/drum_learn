@@ -14,7 +14,7 @@ const Highway = (() => {
     if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     small = w < 700; cx = w / 2; half = small ? w * 0.42 : Math.min(w * 0.31, 310);
-    top = d.offsetTop + d.offsetHeight * 0.84; strike = h - half * 0.34;
+    top = d.offsetTop + d.offsetHeight * 1.02; strike = h - half * 0.34;
     const far = 1 / (1 + DEPTH);
     vanish = (top - far * strike) / (1 - far);
   }
@@ -96,7 +96,6 @@ const Highway = (() => {
   }
 
   function launch(n, d, t) {
-    dip[n.hand] = t;
     if (n.hand === 'K' || calm.matches) return;
     const p = at(lane(n.hand), Math.max(0, d)), side = n.hand === 'R' ? 1 : -1, k = half / 300;
     balls.push({ n, t, x: p.x, y: p.y - radius(n.accent) * p.s, r: radius(n.accent) * p.s, vx: side * (330 + Math.random() * 190) * k, vy: -(n.accent ? 900 : 640) * k, side });
@@ -110,7 +109,11 @@ const Highway = (() => {
       if (s.idle) break;
       if (n.beat && !n.ticked && n.t <= now) { n.ticked = true; raysTo += Math.PI / 24 * n.beat; }
       if (n.struck || n.hand === '-') continue;
-      if (s.challenge ? n.grade && n.grade !== 'miss' : n.t <= now) { n.struck = true; if (now - n.t < 0.5) launch(n, (n.t - now) / lead, t); }
+      const fresh = now - n.t < 0.5;
+      if (s.challenge) { if (n.grade && n.grade !== 'miss') { n.struck = true; if (fresh) { dip[n.hand] = t; launch(n, (n.t - now) / lead, t); } } continue; }
+      // Sin reto: toca el parche justo cuando suena, se aplasta un instante y sale rebotada.
+      if (!n.landed && n.t <= now) { n.landed = true; if (fresh) dip[n.hand] = t; }
+      if (n.t + (n.hand === 'K' ? 0 : HOLD) <= now) { n.struck = true; if (fresh) launch(n, 0, t); }
     }
     if (!calm.matches) rays += (raysTo - rays) * 0.16;
     backdrop();
@@ -135,12 +138,12 @@ const Highway = (() => {
       if (n.hand === 'K') { if (over < 0.4) { g.globalAlpha = dead ? 0.4 : 1; kickBar(Math.max(0, d), dead); g.globalAlpha = 1; } return; }
       const p = at(lane(n.hand), Math.max(0, d)), r = radius(n.accent) * p.s;
       // En un reto espera sobre el parche hasta saber si la has tocado; si no, se desinfla.
-      if (d <= 0) { if (over < 0.6) { g.globalAlpha = dead ? Math.max(0, 1 - over / 0.6) : 1; ball(p.x, p.y - r * 0.55, r, n.hand, n.accent, 0, dead ? 0.45 : 0.8); g.globalAlpha = 1; } return; }
+      if (d <= 0) { if (over < 0.6) { g.globalAlpha = dead ? Math.max(0, 1 - over / 0.6) : 1; const q = dead ? 0.45 : 0.72; ball(p.x, p.y - r * q, r, n.hand, n.accent, 0, q); g.globalAlpha = 1; } return; }
       const bob = s.idle && !calm.matches ? Math.sin(t * 2.4 + n.step * 0.8) * 7 * p.s : 0;
       // Al llegar salta por encima del borde y cae en el parche justo a tiempo.
       const hop = s.idle || d > 0.22 ? 0 : Math.sin(Math.PI * (1 - d / 0.22)) * half * 0.2;
       if (d >= 0.1) { g.globalAlpha = 0.4 * Math.min(1, (1 - d) * 8); g.fillStyle = '#0d1220'; g.beginPath(); g.ellipse(p.x, p.y, r * 0.95, r * 0.34, 0, 0, 7); g.fill(); }
-      g.globalAlpha = Math.min(1, (1 - d) * 8); ball(p.x, p.y - r * 1.05 - bob - hop, r, n.hand, n.accent); g.globalAlpha = 1;
+      g.globalAlpha = Math.min(1, (1 - d) * 8); ball(p.x, p.y - r - bob - hop, r, n.hand, n.accent); g.globalAlpha = 1;
     };
     flying.forEach(put);
     drum('L', t); drum('R', t);

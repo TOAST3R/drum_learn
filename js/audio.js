@@ -1,6 +1,8 @@
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
+const HOLD = 0.05;   // lo que baqueta y pelota se quedan sobre el parche desde que suena el golpe, en segundos
+
 const Sound = {
   ctx: null, noise: null,
   init() {
@@ -12,6 +14,13 @@ const Sound = {
     }
     this.ctx.resume();
     return this.ctx;
+  },
+  // Qué instante del audio se está oyendo en el momento ms (reloj de performance.now), contando lo que tarda en salir.
+  heardAt(ms) {
+    const c = this.ctx, o = c.getOutputTimestamp ? c.getOutputTimestamp() : {}, rough = c.currentTime - (c.outputLatency || 0) + (ms - performance.now()) / 1000;
+    if (!(o.performanceTime > 0)) return rough;
+    const t = o.contextTime + (ms - o.performanceTime) / 1000;
+    return Math.abs(t - rough) < 0.5 ? t : rough;
   },
   // Cada reproducción usa su propio canal: al parar se desconecta y calla lo ya programado.
   bus() { const g = this.ctx.createGain(); g.connect(this.ctx.destination); return g; },

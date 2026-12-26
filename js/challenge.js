@@ -59,7 +59,7 @@ const Challenge = (() => {
     recent[note] = e.timeStamp;
     const kick = note === 35 || note === 36;
     lastHit = `Último golpe: ${kick ? 'bombo' : 'manos'} (nota ${note}, fuerza ${vel}).`;
-    if (Sound.ctx) hit(audioTime(e.timeStamp), kick, vel); else showStatus();
+    if (Sound.ctx) hit(Sound.heardAt(e.timeStamp), kick, vel); else showStatus();
   }
   // kick: true bombo, false manos, null si no se sabe (micrófono).
   function hit(t, kick, vel) {
@@ -68,13 +68,6 @@ const Challenge = (() => {
     if (calib) calib.hits.push(t);
     else if (game) judge(t - offset(), kick, vel);
   }
-  // Pasa la hora del golpe al reloj del audio, contando lo que tarda en salir el sonido.
-  function audioTime(ms) {
-    const c = Sound.ctx, o = c.getOutputTimestamp ? c.getOutputTimestamp() : {};
-    if (o.performanceTime > 0) return o.contextTime + (ms - o.performanceTime) / 1000;
-    return c.currentTime - (c.outputLatency || 0) + (ms - performance.now()) / 1000;
-  }
-
   // --- Reto ---
   function begin(level) {
     Practice.stop();
