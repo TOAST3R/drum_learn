@@ -3,7 +3,7 @@ const Drummer = (() => {
   const SKIN = '#f3bd94';
   const side = (hand, glove) => `
     <g class="tom" data-tom="${hand}">
-      <path d="M192 136v26a30 9 0 0 0 60 0v-26z" fill="#b3261e"/><ellipse cx="222" cy="136" rx="30" ry="9" fill="#fff"/>
+      <path d="M192 136v26a30 9 0 0 0 60 0v-26z" fill="${glove}"/><ellipse cx="222" cy="136" rx="30" ry="9" fill="#fff"/>
     </g>
     <g class="arm" data-arm="${hand}">
       <path d="M158 112Q178 134 194 118" fill="none" stroke-width="17"/><path d="M158 112Q178 134 194 118" fill="none" stroke="${SKIN}" stroke-width="11"/>
@@ -16,7 +16,7 @@ const Drummer = (() => {
       <path d="M118 82h24v20q-12 8-24 0z" fill="${SKIN}"/>
       <path class="hair" d="M90 66Q76 34 100 24Q104 6 126 12Q146 0 158 18Q184 24 172 50Q180 62 170 74L160 50H100z" fill="#1c2333"/>
       <path d="M98 46Q98 92 130 92T162 46Q130 34 98 46z" fill="${SKIN}"/>
-      <path d="M96 48Q130 36 164 48V38Q130 24 96 38z" fill="#b3261e"/>
+      <path d="M96 48Q130 36 164 48V38Q130 24 96 38z" fill="#e0402f"/>
       <g class="f f-open"><circle cx="117" cy="58" r="7" fill="#fff"/><circle cx="143" cy="58" r="7" fill="#fff"/><circle cx="118" cy="59" r="2"/><circle cx="142" cy="59" r="2"/></g>
       <g class="f f-shut" fill="none"><path d="M110 59q7 6 14 0M136 59q7 6 14 0"/></g>
       <g class="f f-happy" fill="none"><path d="M110 61q7-9 14 0M136 61q7-9 14 0"/></g>
@@ -31,7 +31,7 @@ const Drummer = (() => {
     </g>
     <g class="kick"><circle cx="130" cy="152" r="39" fill="#1c2333"/><circle cx="130" cy="152" r="31" fill="#fff"/>
       <text x="130" y="160" text-anchor="middle" stroke="none" fill="#1c2333">BUM</text></g>
-    ${side('R', '#1c2333')}<g transform="translate(260 0) scale(-1 1)">${side('L', '#fff')}</g>
+    ${side('R', '#e0402f')}<g transform="translate(260 0) scale(-1 1)">${side('L', '#fff')}</g>
     <g class="f f-zzz" stroke="none" fill="#1c2333"><text x="176" y="52">z</text><text x="190" y="36">z</text><text x="206" y="20">Z</text></g>
   </svg>`;
   const box = $('drummer'), q = s => box.querySelector(s), calm = matchMedia('(prefers-reduced-motion: reduce)');

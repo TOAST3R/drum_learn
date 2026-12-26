@@ -26,27 +26,19 @@ nav button[aria-pressed=true],.seg button[aria-pressed=true]{background:var(--in
 .beats{display:flex;gap:8px}
 .beats i{width:16px;height:16px;border:2px solid var(--ink);border-radius:50%}
 .beats i.on{background:var(--ink)}
-.pattern{display:grid;gap:26px 0;margin:30px 0 16px;min-height:200px;align-content:center}
-.stroke{--lane:clamp(44px,8.4vw,96px);position:relative;border:0;border-radius:0;background:none;padding:0;height:calc(var(--lane)*var(--lanes) + 10px)}
-.stroke:hover{background:#ffffff40}
-.stroke.beat::after{content:"";position:absolute;bottom:0;left:50%;width:18px;margin-left:-9px;height:4px;background:var(--ink)}
-.stroke b{position:absolute;left:50%;top:calc(var(--lane)*var(--row));display:grid;place-items:center;
- width:min(calc(var(--lane) - 14px),94%);aspect-ratio:1;transform:translateX(-50%);border-radius:50%;
- font:800 clamp(18px,3vw,38px)/1 var(--cond)}
-.stroke[data-h=R] b{background:var(--ink);color:var(--head)}
-.stroke[data-h=L] b{background:var(--head);color:var(--ink)}
-.stroke[data-h=K] b{background:none;border:4px solid var(--ink);border-radius:20%}
-.stroke[data-h="-"] b{opacity:.5}
-.stroke.accent b::before{content:"";position:absolute;top:-16px;border:solid var(--ink);border-width:0 3px 3px 0;width:9px;height:9px;transform:rotate(-45deg)}
-.stroke.now b{box-shadow:0 0 0 5px var(--brass),0 0 0 11px var(--ink)}
-.stroke.now{z-index:1}
-/* Resultado de cada golpe en un reto, en el carril que queda libre */
-.stroke[data-grade]::before{position:absolute;left:0;right:0;top:calc(var(--lane)*var(--free));height:calc(var(--lane) - 14px);display:grid;place-items:center;font:800 clamp(18px,2.6vw,32px)/1 var(--body)}
-.stroke{--free:0}.stroke[data-h=R]{--free:1}
-.stroke[data-grade=ok]::before{content:"✓";color:#0d4f25}
-.stroke[data-grade=early]::before{content:"←"}
-.stroke[data-grade=late]::before{content:"→"}
-.stroke[data-grade=miss]::before{content:"✕";color:#9c1710}
+.show{position:relative;padding:0 0 14px;overflow:hidden}
+.show .stage-head{position:absolute;z-index:1;inset:0 0 auto;padding:22px 28px;align-items:flex-start}
+.show h2{max-width:calc(50% - 150px)}
+#road{display:block;width:100%;height:clamp(400px,calc(100vh - 330px),580px)}
+.show .hint{text-align:center;padding:0 16px}
+.pattern{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:16px 16px 10px}
+.stroke{width:36px;height:36px;padding:0;border:2px solid var(--ink);border-radius:50%;font:800 18px/1 var(--cond)}
+.stroke.beat:not(:first-child){margin-left:14px}
+.stroke[data-h=R],.stroke[data-h=R]:hover{background:#e0402f;color:#fff}
+.stroke[data-h=K]{background:var(--ink);color:var(--brass);border-radius:8px}
+.stroke[data-h="-"]{background:none;border-color:transparent}
+.stroke.accent{box-shadow:0 0 0 3px var(--brass),0 0 0 6px var(--ink);margin:0 4px}
+.stroke.now{transform:translateY(-6px)}
 #wave{display:block;width:100%;height:220px;margin:18px 0 12px;cursor:crosshair;touch-action:none}
 
 .transport{display:grid;grid-template-columns:auto 1fr;gap:18px 26px;align-items:center}
@@ -82,8 +74,7 @@ dialog .item{margin:0}
 #toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);background:var(--ink);color:var(--head);font:700 24px/1.2 var(--cond);padding:16px 26px;border-radius:6px;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:5}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 @media(prefers-reduced-motion:reduce){.bar i,#toast{transition:none}}
-#exercises .transport{grid-template-columns:auto 1fr auto}
-#drummer{width:220px;margin:-14px 0 -8px}
+#drummer{position:absolute;top:16px;left:50%;width:250px;margin-left:-125px;pointer-events:none}
 #drummer svg{display:block;width:100%;overflow:visible}
 #drummer text{font:800 20px/1 var(--cond)}
 #drummer .f{display:none}
@@ -165,7 +156,8 @@ form input{display:block;width:100%}
  header,.stage,.controls{padding-left:16px;padding-right:16px}
  header{flex-wrap:wrap}.profile-btn{order:3;width:100%}
  .library{position:static;height:auto}
- .transport,#exercises .transport{grid-template-columns:1fr}
- #drummer{order:-1;justify-self:center;margin:0}
- .stroke{--lane:62px}.stroke b{font-size:24px}
+ .transport{grid-template-columns:1fr}
+ .stage.show{padding-left:0;padding-right:0}.show .stage-head{padding:16px}.show h2{max-width:none;font-size:26px}
+ #drummer{top:74px;width:176px;margin-left:-88px}
+ #road{height:480px}
 }

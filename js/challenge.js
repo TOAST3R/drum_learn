@@ -85,7 +85,7 @@ const Challenge = (() => {
     Practice.start({ bpm, sub: ex.sub, steps: BARS * 4 * ex.sub, note, update, finish, cancel });
   }
   const note = n => game.notes.push(n);
-  const mark = (n, grade) => { n.grade = grade; Practice.mark(n.cell, grade); Drummer.mood(grade === 'ok' ? 'good' : grade === 'miss' ? 'ouch' : 'play'); };
+  const mark = (n, grade) => { n.grade = grade; Practice.mark(n.step, grade); Drummer.mood(grade === 'ok' ? 'good' : grade === 'miss' ? 'ouch' : 'play'); };
 
   function judge(t, kick, vel) {
     let best = null;
@@ -99,8 +99,8 @@ const Challenge = (() => {
     mark(best, Math.abs(best.dev) <= game.good ? 'ok' : best.dev < 0 ? 'early' : 'late');
   }
   function update(now) {
-    // Se espera un poco más que el margen por si el mensaje de la batería llega con retraso.
-    const limit = now - game.near - Math.max(0, offset()) - 0.05;
+    // Se espera más que el margen: si la página da un tirón, el golpe se lee tarde aunque se tocara a tiempo.
+    const limit = now - game.near - Math.max(0, offset()) - 0.25;
     for (const n of game.notes) if (!n.grade && n.t < limit) mark(n, 'miss');
   }
   function cancel() { game = null; say('Reto cancelado'); }

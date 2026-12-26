@@ -32,24 +32,18 @@ const Practice = (() => {
 
   const gcd = (a, b) => b ? gcd(b, a % b) : a;
 
+  // Las letras bajo la pista: enseñan la secuencia entera y sirven para poner acentos.
   function drawPattern() {
     const p = hands(), n = p.length;
     // Se repite hasta completar pulsos enteros, si cabe.
     let len = n * sub / gcd(n, sub);
     if (len > 32) len = n;
     while (len < 8) len *= 2;
-    const max = innerWidth <= 820 ? 8 : 16;
-    let cols = len;
-    if (len > max) cols = sub <= max ? Math.floor(max / sub) * sub : max;
-    const box = $('pattern');
-    box.style.gridTemplateColumns = `repeat(${cols},minmax(0,1fr))`;
-    box.style.setProperty('--lanes', p.includes('K') ? 3 : 2);
     cells = Array.from({ length: len }, (_, i) => {
       const h = p[i % n], b = document.createElement('button'), on = acc.includes(i % n);
       b.className = 'stroke' + (on ? ' accent' : '') + (i % sub ? '' : ' beat');
       b.dataset.h = h;
-      b.style.setProperty('--row', { R: 0, L: 1, K: 2, '-': 0.5 }[h]);
-      const c = document.createElement('b'); c.textContent = h === '-' ? '–' : h; b.append(c);
+      b.textContent = h === '-' ? '–' : h;
       if (h === '-') b.disabled = true;
       b.setAttribute('aria-label', `${{ R: 'Derecha', L: 'Izquierda', K: 'Bombo', '-': 'Silencio' }[h]}${on ? ', acentuado' : ''}`);
       b.onclick = () => {
@@ -58,7 +52,7 @@ const Practice = (() => {
       };
       return b;
     });
-    box.replaceChildren(...cells);
+    $('pattern').replaceChildren(...cells);
   }
 
   function render() {
@@ -87,8 +81,7 @@ const Practice = (() => {
     Challenge.stopCalibration();
     const ctx = Sound.init(), back = { bpm, sub };
     if (ch) { bpm = ch.bpm; sub = ch.sub; render(); }
-    clearMarks();
-    const r = run = { ch, back, end: Infinity, bus: Sound.bus(), next: ctx.currentTime + 0.12, step: 0, count: 4, queue: [], timer: 0, raf: 0 };
+    const r = run = { ch, shown: [], streak: 0, lit: null, back, end: Infinity, bus: Sound.bus(), next: ctx.currentTime + 0.12, step: 0, count: 4, queue: [], timer: 0, raf: 0 };
     const tick = () => {
       // Si el equipo se duerme, retomar sin soltar de golpe todo lo atrasado.
       if (r.next < ctx.currentTime - 0.3) {
@@ -117,8 +110,9 @@ const Practice = (() => {
         const p = hands(), i = r.step % p.length, onBeat = inBar % sub === 0;
         if (onBeat && (ch || $('sndClick').checked)) Sound.click(r.bus, r.next, inBar === 0);
         if (p[i] !== '-' && !ch && $('sndHits').checked) Sound.hit(r.bus, r.next, p[i], acc.includes(i));
+        r.shown.push(visual(r.step, r.next));
         r.queue.push({ t: r.next, beat: Math.floor(inBar / sub), onBeat, cell: r.step % cells.length });
-        if (ch && p[i] !== '-') ch.note({ t: r.next, hand: p[i], accent: acc.includes(i), beat: Math.floor(inBar / sub), cell: r.step % cells.length });
+        if (ch && p[i] !== '-') ch.note({ t: r.next, hand: p[i], accent: acc.includes(i), beat: Math.floor(inBar / sub), step: r.step });
         r.step++; r.next += 60 / bpm / sub;
         if (ch && r.step >= ch.steps) r.end = r.next + 0.4;
       }
@@ -129,6 +123,7 @@ const Practice = (() => {
       while (r.queue.length && r.queue[0].t <= now) hit = r.queue.shift();
       if (hit) {
         const p = hands(), i = hit.cell % p.length;
+        r.lit = hit.cell < 0 ? { n: hit.beat + 1, t: hit.t } : null;
         Drummer.hit(p[i], acc.includes(i), hit.cell < 0 || hit.onBeat);   // en la entrada solo mueve la cabeza
         cells.forEach((c, i) => c.classList.toggle('now', i === hit.cell));
         [...$('beats').children].forEach((b, i) => b.classList.toggle('on', i === hit.beat));
@@ -151,8 +146,35 @@ const Practice = (() => {
     if (r.ch) { restore(r); r.ch.cancel(); }
   }
   function restore(r) { ({ bpm, sub } = r.back); render(); }
-  function clearMarks() { cells.forEach(c => delete c.dataset.grade); }
-  function mark(i, grade) { if (cells[i]) cells[i].dataset.grade = grade; }
+  function mark(step, grade) {
+    const n = run && run.shown.find(x => x.step === step);
+    if (!n) return;
+    n.grade = grade; run.streak = grade === 'miss' ? 0 : run.streak + 1;
+    Highway.grade(n, grade);
+  }
+
+  // --- Lo que se ve en la pista ---
+  function visual(step, t) {
+    const p = hands(), i = step % p.length;
+    return { step, t, hand: p[i], accent: acc.includes(i), beat: step % sub ? 0 : step % (sub * 4) ? 1 : 2 };
+  }
+  function scene() {
+    const dt = 60 / bpm / sub, lead = clamp(12 * dt, 1.4, 3.2), notes = [], r = run;
+    if (!r) {   // en reposo, el principio del ejercicio esperando sobre la pista
+      for (let i = 0; i * dt < lead * 0.85; i++) notes.push(visual(i, lead * 0.15 + i * dt));
+      return { idle: true, now: 0, lead, notes };
+    }
+    const now = Sound.ctx.currentTime - (Sound.ctx.outputLatency || 0), first = r.next + r.count * 60 / bpm;
+    r.shown = r.shown.filter(n => n.t > now - 1);
+    notes.push(...r.shown);
+    // Lo que aún no se ha programado se calcula con el tempo actual.
+    for (let i = r.step; ; i++) {
+      const t = first + (i - r.step) * dt;
+      if (t > now + lead || (r.ch && i >= r.ch.steps)) break;
+      notes.push(visual(i, t));
+    }
+    return { now, lead, notes, challenge: !!r.ch, streak: r.streak, count: r.lit };
+  }
   const toggle = () => run ? stop() : start(null);
   const nudge = d => setBpm(bpm + d);
 
@@ -164,7 +186,6 @@ const Practice = (() => {
   const tap = tapper();
   $('exTap').onclick = () => { const v = tap(); if (v) setBpm(v); };
   $('swap').onchange = drawPattern;
-  addEventListener('resize', () => drawPattern());
   $('customForm').onsubmit = e => {
     e.preventDefault();
     const p = $('customPat').value.toUpperCase().replace(/\s/g, '');
@@ -176,5 +197,5 @@ const Practice = (() => {
   };
 
   select(all().find(e => e.id === saved.last) || EXERCISES[0]);
-  return { toggle, stop, nudge, start, mark, refresh: render, playing: () => !!run };
+  return { toggle, stop, nudge, start, mark, scene, refresh: render, playing: () => !!run };
 })();

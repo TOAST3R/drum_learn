@@ -21,13 +21,15 @@
 </header>
 
 <main id="exercises" class="view">
-  <section class="stage" aria-labelledby="exName">
+  <section class="stage show" aria-labelledby="exName">
     <div class="stage-head">
       <h2 id="exName"></h2>
       <div id="beats" class="beats" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     </div>
-    <div id="pattern" class="pattern"></div>
-    <p class="hint">Derecha arriba, izquierda abajo. Pulsa un golpe para acentuarlo.</p>
+    <canvas id="road" aria-hidden="true"></canvas>
+    <div id="drummer" aria-hidden="true"></div>
+    <div id="pattern" class="pattern" role="group" aria-label="Secuencia de golpes"></div>
+    <p class="hint">R derecha, L izquierda, K bombo. Pulsa una letra para acentuarla.</p>
   </section>
 
   <section class="controls" aria-label="Controles del ejercicio">
@@ -39,7 +41,6 @@
         <button id="bpmUp" aria-label="Subir 5 ppm">+5</button>
         <button id="exTap">Marcar tempo</button>
       </div>
-      <div id="drummer" aria-hidden="true"></div>
       <input id="bpmRange" type="range" min="30" max="260" aria-label="Tempo">
     </div>
     <section class="challenge" aria-labelledby="chHead">
@@ -169,6 +170,7 @@
 <div id="toast" role="status"></div>
 <script src="js/exercises.js"></script>
 <script src="js/audio.js"></script>
+<script src="js/highway.js"></script>
 <script src="js/drummer.js"></script>
 <script src="js/profile.js"></script>
 <script src="js/mic.js"></script>

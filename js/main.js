@@ -1,5 +1,6 @@
 const views = { exercises: Practice, songs: Songs };
 let view = 'exercises';
+Highway.begin();
 function show(v) {
   if (v !== view) views[view].stop();
   view = v;
