@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Baquetas</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%23f2b92c'/><circle cx='11' cy='11' r='7' fill='%231c2333'/><circle cx='21' cy='22' r='7' fill='white'/></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Baquetas</h1>
+  <nav aria-label="Secciones">
+    <button data-view="exercises" aria-pressed="true">Ejercicios</button>
+    <button data-view="songs" aria-pressed="false">Canciones</button>
+  </nav>
+</header>
+
+<main id="exercises" class="view">
+  <section class="stage" aria-labelledby="exName">
+    <div class="stage-head">
+      <h2 id="exName"></h2>
+      <div id="beats" class="beats" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    </div>
+    <div id="pattern" class="pattern"></div>
+    <p class="hint">Derecha arriba, izquierda abajo. Pulsa un golpe para acentuarlo.</p>
+  </section>
+
+  <section class="controls" aria-label="Controles del ejercicio">
+    <div class="transport">
+      <button id="exPlay" class="play">Empezar</button>
+      <div class="tempo">
+        <button id="bpmDown" aria-label="Bajar 5 ppm">−5</button>
+        <label><input id="bpm" type="number" min="30" max="260" aria-label="Tempo en pulsos por minuto"><span>ppm</span></label>
+        <button id="bpmUp" aria-label="Subir 5 ppm">+5</button>
+        <button id="exTap">Marcar tempo</button>
+      </div>
+      <input id="bpmRange" type="range" min="30" max="260" aria-label="Tempo">
+    </div>
+    <div class="options">
+      <fieldset>
+        <legend>Golpes por pulso</legend>
+        <div id="subs" class="seg"></div>
+      </fieldset>
+      <fieldset>
+        <legend>Subir la velocidad poco a poco</legend>
+        <label class="check"><input type="checkbox" id="ladder"> Activar</label>
+        <p class="sentence">Sube <input id="ladStep" type="number" min="1" max="30" value="5" aria-label="Pulsos que sube"> ppm cada
+        <input id="ladBars" type="number" min="1" max="64" value="4" aria-label="Compases"> compases hasta
+        <input id="ladMax" type="number" min="30" max="260" value="140" aria-label="Tempo máximo"> ppm</p>
+      </fieldset>
+      <fieldset>
+        <legend>Sonido y manos</legend>
+        <label class="check"><input type="checkbox" id="sndClick" checked> Metrónomo</label>
+        <label class="check"><input type="checkbox" id="sndHits" checked> Golpes de ejemplo</label>
+        <label class="check"><input type="checkbox" id="swap"> Empezar con la otra mano</label>
+      </fieldset>
+    </div>
+  </section>
+
+  <aside class="library">
+    <h2>Ejercicios</h2>
+    <div id="exList"></div>
+    <form id="customForm">
+      <h3>Crea el tuyo</h3>
+      <label>Golpes <input id="customPat" maxlength="32" required autocomplete="off" placeholder="LLRR" aria-describedby="customHelp"></label>
+      <p id="customHelp">R derecha, L izquierda, K bombo, guion para silencio.</p>
+      <label>Nombre (opcional) <input id="customName" maxlength="40" autocomplete="off"></label>
+      <button>Guardar ejercicio</button>
+      <p id="customErr" class="err" role="alert"></p>
+    </form>
+  </aside>
+</main>
+
+<main id="songs" class="view" hidden>
+  <section class="stage" aria-labelledby="songName">
+    <div class="stage-head">
+      <h2 id="songName">Añade una canción para tocar encima</h2>
+      <span id="songTime"></span>
+    </div>
+    <canvas id="wave" height="220" aria-label="Forma de onda de la canción"></canvas>
+    <p id="songHint" class="hint">Sirve cualquier archivo de audio de tu ordenador: MP3, M4A, WAV…</p>
+  </section>
+
+  <section class="controls" id="songControls" aria-label="Controles de la canción" hidden>
+    <div class="transport">
+      <button id="songPlay" class="play">Empezar</button>
+      <div class="tempo">
+        <button id="rateDown" aria-label="Bajar 5 por ciento">−5</button>
+        <label><input id="rate" type="number" min="40" max="130" aria-label="Velocidad en porcentaje"><span>%</span></label>
+        <button id="rateUp" aria-label="Subir 5 por ciento">+5</button>
+        <output id="songBpmNow"></output>
+      </div>
+      <input id="rateRange" type="range" min="40" max="130" aria-label="Velocidad">
+    </div>
+    <div class="options">
+      <fieldset>
+        <legend>Repetir un trozo</legend>
+        <div class="row"><button id="loopA">Inicio aquí</button><button id="loopB">Final aquí</button><button id="loopClear">Quitar</button></div>
+        <p id="loopText"></p>
+        <label class="check"><input type="checkbox" id="loopLadder"> Subir 5 % en cada vuelta hasta 100 %</label>
+      </fieldset>
+      <fieldset>
+        <legend>Tempo original</legend>
+        <p class="sentence"><input id="songBpm" type="number" min="30" max="300" step="0.5" aria-label="Tempo original de la canción"> ppm</p>
+        <div class="row"><button id="bpmHalf">Mitad</button><button id="bpmDouble">Doble</button><button id="songTap">Marcar tempo</button></div>
+        <p>Es una estimación. Si no cuadra, marca el pulso con el botón mientras suena.</p>
+      </fieldset>
+      <fieldset>
+        <legend>Sonido</legend>
+        <label>Volumen <input id="songVol" type="range" min="0" max="1" step="0.01" value="0.8"></label>
+        <label class="check"><input type="checkbox" id="songCount" checked> Cuatro golpes de entrada</label>
+      </fieldset>
+    </div>
+  </section>
+
+  <aside class="library">
+    <h2>Tus canciones</h2>
+    <div id="songList"></div>
+    <label class="filebtn">Añadir canciones<input id="songFile" type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac" multiple></label>
+    <p>También puedes arrastrar los archivos a la ventana. Se guardan solo en este navegador.</p>
+    <p id="songErr" class="err" role="alert"></p>
+  </aside>
+</main>
+<script src="js/exercises.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/practice.js"></script>
+<script src="js/songs.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
