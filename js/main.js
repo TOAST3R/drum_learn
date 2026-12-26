@@ -10,6 +10,7 @@ function show(v) {
 document.querySelectorAll('nav button').forEach(b => { b.onclick = () => show(b.dataset.view); });
 
 addEventListener('keydown', e => {
+  if (document.querySelector('dialog[open]')) return;
   if (e.metaKey || e.ctrlKey || e.altKey || e.target.matches('input:not([type=checkbox]):not([type=range])')) return;
   if (e.code === 'Space' && !e.target.matches('button,input[type=checkbox]')) { e.preventDefault(); if (!e.repeat) views[view].toggle(); }
   if (e.target.matches('input[type=range]')) return;

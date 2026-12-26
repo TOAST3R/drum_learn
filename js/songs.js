@@ -218,5 +218,5 @@ const Songs = (() => {
 
   tx('readonly', o => o.getAll()).then(r => { list = r; select(list[0] || null); })
     .catch(() => { render(); fail('Este navegador no permite guardar canciones. Prueba fuera del modo privado.'); });
-  return { toggle, stop, nudge, add, draw };
+  return { toggle, stop, nudge, add, draw, playing: () => playing && !pending };
 })();

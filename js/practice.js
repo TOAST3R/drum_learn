@@ -24,6 +24,7 @@ const Practice = (() => {
   function showTempo() { $('bpm').value = $('bpmRange').value = bpm; }
 
   function setBpm(v) {
+    if (run && run.ch) return showTempo();   // en un reto la velocidad es fija
     if (!Number.isFinite(v)) return showTempo();
     bpm = clamp(Math.round(v), 30, 260);
     showTempo(); store();
@@ -62,16 +63,17 @@ const Practice = (() => {
 
   function render() {
     $('exName').textContent = ex.name;
+    Challenge.select(ex);
     showTempo();
     $('subs').replaceChildren(...[1, 2, 3, 4, 6, 8].map(s => {
       const b = document.createElement('button');
       b.textContent = s; b.setAttribute('aria-pressed', s === sub);
-      b.onclick = () => { sub = s; store(); render(); if (run) { stop(); start(); } $('subs').querySelector('[aria-pressed=true]').focus(); };
+      b.onclick = () => { if (run && run.ch) stop(); sub = s; store(); render(); if (run) { stop(); start(); } $('subs').querySelector('[aria-pressed=true]').focus(); };
       return b;
     }));
     drawPattern();
     $('exList').replaceChildren(...all().map(e => libraryItem({
-      name: e.name, detail: e.p, active: e === ex, onPick: () => select(e),
+      name: e.name, detail: [e.p, Challenge.medal(e.id)].filter(Boolean).join(' · '), active: e === ex, onPick: () => select(e),
       onDelete: custom.includes(e) && (() => {
         if (!confirm(`¿Borrar "${e.name}"?`)) return;
         custom.splice(custom.indexOf(e), 1); delete prefs[e.id];
@@ -80,13 +82,27 @@ const Practice = (() => {
     })));
   }
 
-  function start() {
-    const ctx = Sound.init();
-    const r = run = { bus: Sound.bus(), next: ctx.currentTime + 0.12, step: 0, count: 4, queue: [], timer: 0, raf: 0 };
+  // ch: reto en marcha { bpm, sub, steps, note, update, finish, cancel }, o nada en práctica libre.
+  function start(ch) {
+    Challenge.stopCalibration();
+    const ctx = Sound.init(), back = { bpm, sub };
+    if (ch) { bpm = ch.bpm; sub = ch.sub; render(); }
+    clearMarks();
+    const r = run = { ch, back, end: Infinity, bus: Sound.bus(), next: ctx.currentTime + 0.12, step: 0, count: 4, queue: [], timer: 0, raf: 0 };
     const tick = () => {
       // Si el equipo se duerme, retomar sin soltar de golpe todo lo atrasado.
-      if (r.next < ctx.currentTime - 0.3) r.next = ctx.currentTime + 0.05;
-      while (r.next < ctx.currentTime + 0.15) {
+      if (r.next < ctx.currentTime - 0.3) {
+        if (ch && r.step < ch.steps) return stop();
+        r.next = ctx.currentTime + 0.05;
+      }
+      if (ch) {
+        ch.update(ctx.currentTime);
+        if (r.step >= ch.steps) {
+          if (ctx.currentTime > r.end) { r.ch = null; stop(); restore(r); ch.finish(); }
+          return;
+        }
+      }
+      while (r.next < ctx.currentTime + 0.15 && !(ch && r.step >= ch.steps)) {
         if (r.count) {
           Sound.click(r.bus, r.next, r.count === 4);
           r.queue.push({ t: r.next, beat: 4 - r.count, cell: -1 });
@@ -94,15 +110,17 @@ const Practice = (() => {
           continue;
         }
         const barLen = sub * 4, inBar = r.step % barLen;
-        if (r.step && !inBar && $('ladder').checked) {
+        if (r.step && !inBar && !ch && $('ladder').checked) {
           const every = Math.max(1, +$('ladBars').value || 4), top = clamp(+$('ladMax').value || 140, 30, 260);
           if ((r.step / barLen) % every === 0 && bpm < top) setBpm(Math.min(top, bpm + Math.max(1, +$('ladStep').value || 5)));
         }
         const p = hands(), i = r.step % p.length, onBeat = inBar % sub === 0;
-        if (onBeat && $('sndClick').checked) Sound.click(r.bus, r.next, inBar === 0);
-        if (p[i] !== '-' && $('sndHits').checked) Sound.hit(r.bus, r.next, p[i], acc.includes(i));
-        r.queue.push({ t: r.next, beat: Math.floor(inBar / sub), cell: r.step % cells.length });
+        if (onBeat && (ch || $('sndClick').checked)) Sound.click(r.bus, r.next, inBar === 0);
+        if (p[i] !== '-' && !ch && $('sndHits').checked) Sound.hit(r.bus, r.next, p[i], acc.includes(i));
+        r.queue.push({ t: r.next, beat: Math.floor(inBar / sub), onBeat, cell: r.step % cells.length });
+        if (ch && p[i] !== '-') ch.note({ t: r.next, hand: p[i], accent: acc.includes(i), beat: Math.floor(inBar / sub), cell: r.step % cells.length });
         r.step++; r.next += 60 / bpm / sub;
+        if (ch && r.step >= ch.steps) r.end = r.next + 0.4;
       }
     };
     const paint = () => {
@@ -110,6 +128,8 @@ const Practice = (() => {
       let hit;
       while (r.queue.length && r.queue[0].t <= now) hit = r.queue.shift();
       if (hit) {
+        const p = hands(), i = hit.cell % p.length;
+        Drummer.hit(p[i], acc.includes(i), hit.cell < 0 || hit.onBeat);   // en la entrada solo mueve la cabeza
         cells.forEach((c, i) => c.classList.toggle('now', i === hit.cell));
         [...$('beats').children].forEach((b, i) => b.classList.toggle('on', i === hit.beat));
       }
@@ -117,15 +137,23 @@ const Practice = (() => {
     };
     r.timer = setInterval(tick, 25); tick(); paint();
     $('exPlay').textContent = 'Parar';
+    Drummer.mood('play');
   }
 
   function stop() {
+    Challenge.stopCalibration();
     if (!run) return;
-    clearInterval(run.timer); cancelAnimationFrame(run.raf); run.bus.disconnect(); run = null;
+    const r = run;
+    clearInterval(r.timer); cancelAnimationFrame(r.raf); r.bus.disconnect(); run = null;
     document.querySelectorAll('.stroke.now,.beats .on').forEach(e => e.classList.remove('now', 'on'));
     $('exPlay').textContent = 'Empezar';
+    Drummer.mood('idle');
+    if (r.ch) { restore(r); r.ch.cancel(); }
   }
-  const toggle = () => run ? stop() : start();
+  function restore(r) { ({ bpm, sub } = r.back); render(); }
+  function clearMarks() { cells.forEach(c => delete c.dataset.grade); }
+  function mark(i, grade) { if (cells[i]) cells[i].dataset.grade = grade; }
+  const toggle = () => run ? stop() : start(null);
   const nudge = d => setBpm(bpm + d);
 
   $('exPlay').onclick = toggle;
@@ -148,5 +176,5 @@ const Practice = (() => {
   };
 
   select(all().find(e => e.id === saved.last) || EXERCISES[0]);
-  return { toggle, stop, nudge };
+  return { toggle, stop, nudge, start, mark, refresh: render, playing: () => !!run };
 })();

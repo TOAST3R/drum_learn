@@ -10,6 +10,10 @@
 <body>
 <header>
   <h1>Baquetas</h1>
+  <button id="pfOpen" class="profile-btn" aria-haspopup="dialog">
+    <span class="line"><span id="pfName"></span><span id="pfLevel"></span></span>
+    <span class="bar"><i id="pfBar"></i></span>
+  </button>
   <nav aria-label="Secciones">
     <button data-view="exercises" aria-pressed="true">Ejercicios</button>
     <button data-view="songs" aria-pressed="false">Canciones</button>
@@ -35,8 +39,25 @@
         <button id="bpmUp" aria-label="Subir 5 ppm">+5</button>
         <button id="exTap">Marcar tempo</button>
       </div>
+      <div id="drummer" aria-hidden="true"></div>
       <input id="bpmRange" type="range" min="30" max="260" aria-label="Tempo">
     </div>
+    <section class="challenge" aria-labelledby="chHead">
+      <h3 id="chHead">Reto</h3>
+      <div id="chSource" class="seg" role="group" aria-label="Cómo te escucha la app">
+        <button data-source="midi">Batería por USB</button>
+        <button data-source="mic">Micrófono</button>
+      </div>
+      <p id="chNeed"></p>
+      <div id="chLevels" class="row"></div>
+      <div class="result" role="status"><strong id="chTitle"></strong><p id="chText"></p></div>
+      <div class="midi">
+        <button id="midiConnect">Conectar batería</button>
+        <button id="midiCalib" hidden>Ajustar retardo</button>
+        <p id="midiStatus"></p>
+        <label id="micSens" hidden>Sensibilidad <input id="sens" type="range" min="0" max="100"></label>
+      </div>
+    </section>
     <div class="options">
       <fieldset>
         <legend>Golpes por pulso</legend>
@@ -122,8 +143,36 @@
     <p id="songErr" class="err" role="alert"></p>
   </aside>
 </main>
+<dialog id="profile" aria-labelledby="pfTitle">
+  <div class="stage-head"><h2 id="pfTitle"></h2><button id="pfClose">Cerrar</button></div>
+  <p id="pfRank"></p>
+  <div class="bar big"><i id="pfBigBar"></i></div>
+  <p id="pfLeft"></p>
+  <p id="pfStats"></p>
+  <form id="pfForm">
+    <label>Nombre <input id="pfInput" maxlength="30" required autocomplete="off"></label>
+    <button id="pfSave"></button>
+  </form>
+  <h3>Cómo se sube</h3>
+  <p>Ganas experiencia en los retos, más cuanto mejor y más rápido toques, y un extra por cada medalla nueva. El metrónomo y las canciones también suman, pero solo mientras la app te oye tocar: conecta antes la batería o el micrófono en Reto.</p>
+  <h3>Niveles</h3>
+  <ol id="pfLevels" tabindex="0" aria-label="Niveles"></ol>
+  <section id="pfOthers">
+    <h3>Perfiles</h3>
+    <div id="pfList"></div>
+    <form id="pfNewForm">
+      <label>Otra persona <input id="pfNew" maxlength="30" required autocomplete="off"></label>
+      <button>Añadir perfil</button>
+    </form>
+  </section>
+</dialog>
+<div id="toast" role="status"></div>
 <script src="js/exercises.js"></script>
 <script src="js/audio.js"></script>
+<script src="js/drummer.js"></script>
+<script src="js/profile.js"></script>
+<script src="js/mic.js"></script>
+<script src="js/challenge.js"></script>
 <script src="js/practice.js"></script>
 <script src="js/songs.js"></script>
 <script src="js/main.js"></script>
