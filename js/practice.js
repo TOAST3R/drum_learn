@@ -4,12 +4,13 @@ const Practice = (() => {
   try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
   const custom = saved.custom || [];
   const prefs = saved.prefs || {};   // por ejercicio: { bpm, sub, acc }
+  let sync = Number.isFinite(saved.sync) ? saved.sync : 0;   // ajuste de la imagen en ms: positivo, antes
   let ex, bpm, sub, acc, cells = [], run = null;
 
   const all = () => [...EXERCISES, ...custom];
   const store = () => {
     prefs[ex.id] = { bpm, sub, acc };
-    localStorage.setItem(KEY, JSON.stringify({ custom, prefs, last: ex.id }));
+    localStorage.setItem(KEY, JSON.stringify({ custom, prefs, last: ex.id, sync }));
   };
   const hands = () => $('swap').checked ? ex.p.replace(/[RL]/g, c => c === 'R' ? 'L' : 'R') : ex.p;
 
@@ -118,7 +119,7 @@ const Practice = (() => {
       }
     };
     const paint = () => {
-      const now = ctx.currentTime - (ctx.outputLatency || 0);
+      const now = seen(ctx);
       let hit;
       while (r.queue.length && r.queue[0].t <= now) hit = r.queue.shift();
       if (hit) {
@@ -154,6 +155,8 @@ const Practice = (() => {
   }
 
   // --- Lo que se ve en la pista ---
+  // Momento que hay que dibujar para que se vea a la vez que se oye: la pantalla tarda un par de fotogramas en enseñarlo.
+  const seen = ctx => ctx.currentTime - (ctx.outputLatency || 0) + 0.03 + sync / 1000;
   function visual(step, t) {
     const p = hands(), i = step % p.length;
     return { step, t, hand: p[i], accent: acc.includes(i), beat: step % sub ? 0 : step % (sub * 4) ? 1 : 2 };
@@ -164,7 +167,7 @@ const Practice = (() => {
       for (let i = 0; i * dt < lead * 0.85; i++) notes.push(visual(i, lead * 0.15 + i * dt));
       return { idle: true, now: 0, lead, notes };
     }
-    const now = Sound.ctx.currentTime - (Sound.ctx.outputLatency || 0), first = r.next + r.count * 60 / bpm;
+    const now = seen(Sound.ctx), first = r.next + r.count * 60 / bpm;
     r.shown = r.shown.filter(n => n.t > now - 1);
     notes.push(...r.shown);
     // Lo que aún no se ha programado se calcula con el tempo actual.
@@ -186,6 +189,9 @@ const Practice = (() => {
   const tap = tapper();
   $('exTap').onclick = () => { const v = tap(); if (v) setBpm(v); };
   $('swap').onchange = drawPattern;
+  const showSync = () => { $('syncOut').textContent = sync ? `${Math.abs(sync)} ms ${sync > 0 ? 'antes' : 'después'}` : 'Sin ajuste'; };
+  $('sync').value = sync; showSync();
+  $('sync').oninput = e => { sync = +e.target.value; showSync(); store(); };
   $('customForm').onsubmit = e => {
     e.preventDefault();
     const p = $('customPat').value.toUpperCase().replace(/\s/g, '');
